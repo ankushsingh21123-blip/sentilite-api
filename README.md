@@ -9,3 +9,9 @@ Endpoints: `GET /api/health`, `POST /api/examples`, `POST /api/train`, `POST /ap
 Run: `pip install flask pytest && python -m pytest -q && python app.py`
 
 On the free Vercel deploy the SQLite file is in `/tmp`, so data resets when the instance recycles.
+
+## Check the demo
+
+[Open the service health check](https://sentilite-api.vercel.app/api/health). Use fictional examples only. The hosted database is temporary.
+
+Send text and labels as strings. The tokenizer needs at least one word of two or more characters. A punctuation-only example returns HTTP 400 without changing the training set.

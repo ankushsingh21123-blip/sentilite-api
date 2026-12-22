@@ -61,3 +61,12 @@ def test_validation(c):
 def test_unseen_words_still_work(c):
     loaded(c)
     assert c.post("/api/classify", json={"text": "zzzz qqqq"}).status_code == 200
+
+
+def test_training_and_classification_require_real_text(c):
+    for row in [{"text": None, "label": "ok"}, {"text": "good", "label": 42},
+                {"text": "!!!", "label": "no"}]:
+        assert c.post("/api/examples", json=[row]).status_code == 400
+    assert loaded(c).get_json()["examples"] == len(DATA)
+    for payload in [["text"], {"text": None}, {"text": ["great"]}]:
+        assert c.post("/api/classify", json=payload).status_code == 400

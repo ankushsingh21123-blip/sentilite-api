@@ -85,9 +85,10 @@ def create_app(db_path=None):
             return err("send a JSON list of 1-1000 examples")
         clean = []
         for i, r in enumerate(rows):
-            t = str(r.get("text", "")).strip() if isinstance(r, dict) else ""
-            l = str(r.get("label", "")).strip().lower() if isinstance(r, dict) else ""
-            if not t or len(t) > 500 or not l or len(l) > 30:
+            if not isinstance(r, dict) or not all(isinstance(r.get(k), str) for k in ("text", "label")):
+                return err(f"row {i}: text and label must be strings")
+            t, l = r["text"].strip(), r["label"].strip().lower()
+            if len(t) > 500 or not words(t) or not l or len(l) > 30:
                 return err(f"row {i}: need text (max 500) and label (max 30)")
             clean.append((t, l))
         db().executemany("INSERT INTO examples(text,label) VALUES (?,?)", clean)
@@ -109,8 +110,10 @@ def create_app(db_path=None):
         row = db().execute("SELECT * FROM models ORDER BY id DESC LIMIT 1").fetchone()
         if not row:
             return err("no model trained yet", 409)
-        d = request.get_json(silent=True) or {}
-        text = str(d.get("text", "")).strip()
+        d = request.get_json(silent=True)
+        if not isinstance(d, dict) or not isinstance(d.get("text"), str):
+            return err("text must be a string")
+        text = d["text"].strip()
         if not words(text):
             return err("text with at least one word required")
         label, probs, top = classify(json.loads(row["body"]), text)
